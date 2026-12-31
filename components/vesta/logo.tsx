@@ -16,7 +16,7 @@ export function Logo({ className, size = 40, href = '/' }: { className?: string;
         height={size}
         className="rounded-xl object-cover shadow-sm"
         style={{ width: size, height: size }}
-        unoptimized={settings.logo.startsWith('data:')}
+        unoptimized={(settings.logo ?? '').startsWith('data:')}
         priority
       />
       <span className="font-heading text-xl font-extrabold tracking-tight text-vesta-gradient">{settings.shopName}</span>

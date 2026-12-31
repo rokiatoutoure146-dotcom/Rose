@@ -65,6 +65,7 @@ function load() {
       const raw = localStorage.getItem(PREFIX + k)
       if (raw !== null) (next as Record<string, unknown>)[k] = JSON.parse(raw)
     }
+    next.settings = { ...serverState.settings, ...(next.settings as Settings) }
     const seedById = new Map(serverState.products.map((p) => [p.id, p]))
     next.products = next.products.map((p) => {
       const seed = seedById.get(p.id)
@@ -203,7 +204,8 @@ async function refreshFromSupabase() {
       ],
       settings: settings.data
         ? {
-            ...(settings.data as Omit<Settings, 'adminEmail' | 'adminPasswordHash'>),
+            ...serverState.settings,
+            ...(settings.data as Partial<Settings>),
             adminEmail: state.settings.adminEmail,
             adminPasswordHash: state.settings.adminPasswordHash,
           }
