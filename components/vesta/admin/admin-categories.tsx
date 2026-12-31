@@ -65,7 +65,7 @@ export function AdminCategories() {
           <li key={`${cat.slug}-${i}`} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
             <div className="flex items-center gap-3">
               <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-muted">
-                <Image src={cat.image || '/images/vesta-logo-sm.jpg'} alt="" fill sizes="56px" className="object-cover" unoptimized={cat.image.startsWith('data:')} />
+                <Image src={cat.image || '/images/vesta-logo-sm.jpg'} alt="" fill sizes="56px" className="object-cover" unoptimized={cat.image?.startsWith('data:')} />
               </div>
               <div className="min-w-0 flex-1">
                 <TextInput value={cat.name} onChange={(e) => update(i, { name: e.target.value })} placeholder="Nom de la catégorie" aria-label="Nom de la catégorie" />

@@ -60,7 +60,7 @@ function BannerForm({ banner, onSave, onCancel }: { banner: Banner; onSave: (b: 
             </button>
             {draft.image && (
               <div className="relative h-20 w-32 overflow-hidden rounded-xl border border-border bg-muted">
-                <Image src={draft.image} alt="Aperçu" fill sizes="128px" className="object-cover" unoptimized={draft.image.startsWith('data:')} />
+                <Image src={draft.image} alt="Aperçu" fill sizes="128px" className="object-cover" unoptimized={draft.image?.startsWith('data:')} />
               </div>
             )}
           </div>
@@ -135,7 +135,7 @@ export function AdminBanners() {
           {banners.map((banner, i) => (
             <li key={banner.id} className={cn('flex flex-wrap items-center gap-4 rounded-2xl border bg-card p-4 shadow-sm', banner.active ? 'border-border' : 'border-border opacity-60')}>
               <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-muted">
-                <Image src={banner.image || '/images/vesta-logo-sm.jpg'} alt="" fill sizes="112px" className="object-cover" unoptimized={banner.image.startsWith('data:')} />
+                <Image src={banner.image || '/images/vesta-logo-sm.jpg'} alt="" fill sizes="112px" className="object-cover" unoptimized={banner.image?.startsWith('data:')} />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">

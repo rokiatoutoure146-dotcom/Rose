@@ -56,7 +56,7 @@ function OrderCard({ order }: { order: Order }) {
             {order.items.map((item, i) => (
               <li key={`${item.productId}-${item.color}-${item.size}-${i}`} className="flex items-center gap-3">
                 <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-background">
-                  <Image src={item.image || '/images/vesta-logo-sm.jpg'} alt="" fill sizes="48px" className="object-cover" unoptimized={item.image.startsWith('data:')} />
+                  <Image src={item.image || '/images/vesta-logo-sm.jpg'} alt="" fill sizes="48px" className="object-cover" unoptimized={item.image?.startsWith('data:')} />
                 </div>
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="truncate font-bold">{item.name}</p>

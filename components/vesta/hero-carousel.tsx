@@ -48,7 +48,7 @@ export function HeroCarousel() {
               priority={i === 0}
               sizes="100vw"
               className="object-cover object-[70%_center]"
-              unoptimized={b.image.startsWith('data:')}
+              unoptimized={b.image?.startsWith('data:')}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-secondary/90 via-secondary/40 to-transparent sm:bg-gradient-to-r sm:from-secondary/85 sm:via-secondary/45" />
             <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-4 p-6 sm:inset-y-0 sm:max-w-xl sm:justify-center sm:p-10 lg:p-14">

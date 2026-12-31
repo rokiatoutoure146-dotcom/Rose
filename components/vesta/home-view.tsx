@@ -31,7 +31,7 @@ export function HomeView() {
               <Link href={`/categorie/${c.slug}`} className="group flex w-[76px] flex-col items-center gap-2 text-center">
                 <span className="relative size-[72px] overflow-hidden rounded-full p-[3px] bg-vesta-gradient">
                   <span className="relative block size-full overflow-hidden rounded-full border-2 border-background">
-                    <Image src={c.image || '/images/vesta-logo-sm.jpg'} alt="" fill sizes="72px" className="object-cover transition group-hover:scale-110" unoptimized={c.image.startsWith('data:')} />
+                    <Image src={c.image || '/images/vesta-logo-sm.jpg'} alt="" fill sizes="72px" className="object-cover transition group-hover:scale-110" unoptimized={c.image?.startsWith('data:')} />
                   </span>
                 </span>
                 <span className="text-xs font-bold group-hover:text-primary">{c.name}</span>
