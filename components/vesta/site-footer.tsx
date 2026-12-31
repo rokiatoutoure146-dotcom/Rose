@@ -96,6 +96,9 @@ export function SiteFooter() {
       <div className="border-t border-background/10">
         <p className="mx-auto max-w-7xl px-4 py-5 text-center text-xs text-background/60 md:px-6">
           © 2026 VESTA — Tous droits réservés.
+          <Link href="/admin" className="ml-2 text-background/30 transition-colors hover:text-background/70" aria-label="Espace administrateur">
+            Admin
+          </Link>
         </p>
       </div>
     </footer>
