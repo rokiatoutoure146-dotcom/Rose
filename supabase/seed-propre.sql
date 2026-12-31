@@ -1,6 +1,6 @@
 ﻿begin;
 insert into public.products (id, ref, name, published, created_at, data)
-select * from (values
+select id, ref, name, published, created_at::timestamptz, data from (values
   ('p01', 'VST-RB-001', 'Robe satin Éclat', true, '2026-12-20T10:00:00.000Z', $$
 {
   "id": "p01",
@@ -2009,7 +2009,7 @@ $$::jsonb)
 ) as v(code, active, data)
 where not exists (select 1 from public.promos);
 insert into public.reviews (id, product_id, approved, created_at, data)
-select * from (values
+select id, product_id, approved, created_at::timestamptz, data from (values
   ('r1', 'p01', true, '2026-12-23T09:00:00.000Z', $$
 {
   "id": "r1",
@@ -2116,7 +2116,7 @@ insert into public.settings (id, data) values ('main', $$
 $$::jsonb)
 on conflict (id) do nothing;
 insert into public.orders (id, created_at, status, user_id, customer_name, total, data)
-select * from (values
+select id, created_at::timestamptz, status, user_id, customer_name, total, data from (values
   ('VST-261218-K7QD', '2026-12-18T11:20:00.000Z', 'livree', 'u1', 'Aminata Traoré', 43500, $$
 {
   "id": "VST-261218-K7QD",
