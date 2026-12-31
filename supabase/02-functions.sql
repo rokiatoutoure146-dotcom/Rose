@@ -167,7 +167,7 @@ begin
              to_jsonb(greatest(0, coalesce((p.data->>'sold')::integer,0)
                - (select sum((it->>'qty')::integer)
                     from jsonb_array_elements(v_order.data->'items') it
-                   where it->>'productId' = p.id)))
+                   where it->>'productId' = p.id))))
      where p.id in (select it->>'productId' from jsonb_array_elements(v_order.data->'items') it);
   elsif v_old = 'annulee' and p_status <> 'annulee' then
     -- annulation retirée → re-décrémenter (plancher 0)
