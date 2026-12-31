@@ -6,7 +6,7 @@ import { RotateCcw, ShieldCheck, Truck } from 'lucide-react'
 import { ACCESSOIRES, VETEMENTS, isOnSale, matchesCategory } from '@/lib/catalog'
 import { useVesta } from '@/lib/store'
 import { HeroCarousel } from './hero-carousel'
-import { MannequinCarousel } from './mannequin-carousel'
+import { TryTheLook } from './try-the-look'
 import { ProductSection } from './product-section'
 
 export function HomeView() {
@@ -19,7 +19,7 @@ export function HomeView() {
   return (
     <div className="flex flex-col gap-12 md:gap-16">
       <HeroCarousel />
-      <MannequinCarousel products={products} />
+      <TryTheLook products={products} />
 
       <section aria-labelledby="cat-title" className="flex flex-col gap-4">
         <h2 id="cat-title" className="sr-only">
