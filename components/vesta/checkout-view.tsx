@@ -80,10 +80,10 @@ function CheckoutForm() {
     </div>
   )
 
-  const confirm = () => {
+  const confirm = async () => {
     setSubmitting(true)
     const clean = Object.fromEntries(Object.entries(customer).map(([k, v]) => [k, v.trim().slice(0, 300)])) as CustomerInfo
-    const res = placeOrder(clean, method)
+    const res = await placeOrder(clean, method)
     if (!res.ok || !res.orderId) {
       setSubmitting(false)
       toast.error(res.message ?? 'Impossible de valider la commande.')

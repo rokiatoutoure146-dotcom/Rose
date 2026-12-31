@@ -11,6 +11,7 @@ import {
   variantStock,
 } from './catalog'
 import { createSeedState } from './seed'
+import { hasSupabase, supabase } from './supabase'
 import type {
   Banner,
   Category,
@@ -93,6 +94,7 @@ function load() {
   } catch {
     // Corrupted or unavailable storage: keep the demo data in memory.
   }
+  if (hasSupabase) void refreshFromSupabase()
   window.addEventListener('storage', (e) => {
     if (!e.key?.startsWith(PREFIX) || e.newValue === null) return
     const key = e.key.slice(PREFIX.length) as keyof State
@@ -124,7 +126,150 @@ function commit(patch: Partial<State>): Result {
     }
   }
   listeners.forEach((l) => l())
+  persistPatch(patch)
   return { ok: true }
+}
+
+/* ---------- Synchronisation Supabase ---------- */
+
+const SYNCED_KEYS = ['products', 'categories', 'banners', 'promos', 'reviews', 'settings'] as const
+
+let syncing = false
+let syncTimer: ReturnType<typeof setTimeout> | null = null
+let realtimeStarted = false
+
+function scheduleSync() {
+  if (syncTimer) clearTimeout(syncTimer)
+  syncTimer = setTimeout(() => void refreshFromSupabase(), 400)
+}
+
+function startRealtime() {
+  if (!supabase || realtimeStarted) return
+  realtimeStarted = true
+  const channel = supabase.channel('vesta-catalog')
+  for (const table of ['products', 'product_variants', 'categories', 'banners', 'promos', 'reviews']) {
+    channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleSync)
+  }
+  channel.subscribe()
+}
+
+async function refreshFromSupabase() {
+  if (!supabase || syncing) return
+  syncing = true
+  try {
+    const [products, variants, categories, banners, promos, reviews, settings] = await Promise.all([
+      supabase.from('products').select('*'),
+      supabase.from('product_variants').select('*'),
+      supabase.from('categories').select('*'),
+      supabase.from('banners').select('*').order('position'),
+      supabase.from('promos').select('*'),
+      supabase.from('reviews').select('*'),
+      supabase.from('settings_public').select('*').eq('id', 'main').maybeSingle(),
+    ])
+    const failed = [products, variants, categories, banners, promos, reviews, settings].find((r) => r.error)
+    if (failed?.error) throw failed.error
+
+    const stockMap = new Map<string, { color: string; size: string; stock: number }[]>()
+    for (const v of variants.data ?? []) {
+      const list = stockMap.get(v.product_id) ?? []
+      list.push({ color: v.color, size: v.size, stock: v.stock })
+      stockMap.set(v.product_id, list)
+    }
+
+    const remoteProducts = (products.data ?? [])
+      .map((row) => {
+        const p = { ...row.data, id: row.id, ref: row.ref, name: row.name, published: row.published, createdAt: row.created_at } as Product
+        const remote = stockMap.get(p.id)
+        if (!remote?.length) return p
+        const vs = [...(p.variants ?? [])]
+        for (const rv of remote) {
+          const idx = vs.findIndex((v) => v.color === rv.color && v.size === rv.size)
+          if (idx >= 0) vs[idx] = { ...vs[idx], stock: rv.stock }
+          else vs.push({ ...rv })
+        }
+        return { ...p, variants: vs }
+      })
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+
+    const patch: Partial<State> = {
+      products: remoteProducts,
+      categories: (categories.data ?? []).map((row) => row.data as Category),
+      banners: (banners.data ?? []).map((row) => row.data as Banner),
+      promos: (promos.data ?? []).map((row) => row.data as PromoCode),
+      // Les avis non approuvés restent locaux le temps que l'admin modère (B5).
+      reviews: [
+        ...(reviews.data ?? []).map((row) => row.data as Review),
+        ...state.reviews.filter((r) => !r.approved && !(reviews.data ?? []).some((row) => row.id === r.id)),
+      ],
+      settings: settings.data
+        ? {
+            ...(settings.data as Omit<Settings, 'adminEmail' | 'adminPasswordHash'>),
+            adminEmail: state.settings.adminEmail,
+            adminPasswordHash: state.settings.adminPasswordHash,
+          }
+        : state.settings,
+    }
+    state = { ...state, ...patch }
+    try {
+      for (const k of SYNCED_KEYS) localStorage.setItem(PREFIX + k, JSON.stringify(patch[k]))
+    } catch {}
+    listeners.forEach((l) => l())
+    startRealtime()
+  } catch (e) {
+    console.warn('[vesta] Supabase injoignable, mode local utilisé.', e)
+  } finally {
+    syncing = false
+  }
+}
+
+function persistPatch(patch: Partial<State>) {
+  if (!supabase || !SYNCED_KEYS.some((k) => k in patch)) return
+  const s = state
+  void (async () => {
+    try {
+      const sb = supabase!
+      if (patch.products) {
+        await sb.from('products').upsert(
+          s.products.map((p) => ({ id: p.id, ref: p.ref, name: p.name, published: p.published, created_at: p.createdAt, data: p })),
+        )
+        const variants = s.products.flatMap((p) =>
+          p.variants.map((v) => ({ product_id: p.id, color: v.color, size: v.size, stock: v.stock })),
+        )
+        if (variants.length) await sb.from('product_variants').upsert(variants)
+        const ids = s.products.map((p) => p.id)
+        if (ids.length) await sb.from('products').delete().not('id', 'in', `(${ids.join(',')})`)
+      }
+      if (patch.categories) {
+        await sb.from('categories').upsert(
+          s.categories.map((c) => ({ slug: c.slug, name: c.name, grp: c.group, visible: c.visible, data: c })),
+        )
+        const slugs = s.categories.map((c) => c.slug)
+        if (slugs.length) await sb.from('categories').delete().not('slug', 'in', `(${slugs.join(',')})`)
+      }
+      if (patch.banners) {
+        await sb.from('banners').upsert(s.banners.map((b, i) => ({ id: b.id, position: i, active: b.active, data: b })))
+        const ids = s.banners.map((b) => b.id)
+        if (ids.length) await sb.from('banners').delete().not('id', 'in', `(${ids.join(',')})`)
+      }
+      if (patch.promos) {
+        await sb.from('promos').upsert(s.promos.map((p) => ({ code: p.code.toUpperCase(), active: p.active, data: p })))
+        const codes = s.promos.map((p) => p.code.toUpperCase())
+        if (codes.length) await sb.from('promos').delete().not('code', 'in', `(${codes.join(',')})`)
+      }
+      if (patch.reviews) {
+        await sb.from('reviews').upsert(
+          s.reviews.map((r) => ({ id: r.id, product_id: r.productId, approved: r.approved, created_at: r.createdAt, data: r })),
+        )
+        const ids = s.reviews.map((r) => r.id)
+        if (ids.length) await sb.from('reviews').delete().not('id', 'in', `(${ids.join(',')})`)
+      }
+      if (patch.settings) {
+        await sb.from('settings').upsert({ id: 'main', data: s.settings })
+      }
+    } catch (e) {
+      console.warn('[vesta] Écriture Supabase refusée ou impossible.', e)
+    }
+  })()
 }
 
 function subscribe(listener: () => void) {
@@ -243,7 +388,7 @@ export function cartCount(s: State) {
 
 /* ---------- Commandes ---------- */
 
-export function placeOrder(customer: CustomerInfo, method: DeliveryMethod): Result & { orderId?: string } {
+export async function placeOrder(customer: CustomerInfo, method: DeliveryMethod): Promise<Result & { orderId?: string }> {
   const s = getState()
   const lines = cartLines(s)
   if (lines.length === 0) return { ok: false, message: 'Votre panier est vide.' }
@@ -282,6 +427,16 @@ export function placeOrder(customer: CustomerInfo, method: DeliveryMethod): Resu
     total: Math.max(0, subtotal + fee - (promo.valid ? promo.discount : 0)),
     status: 'en_attente',
     history: [{ status: 'en_attente', date: now }],
+  }
+  if (supabase) {
+    const { data, error } = await supabase.rpc('place_order', { p_order: order })
+    if (error) return { ok: false, message: "La commande n'a pas pu être enregistrée. Vérifiez votre connexion et réessayez." }
+    const res = data as { ok: boolean; orderId?: string; message?: string } | null
+    if (!res?.ok) return { ok: false, message: res?.message ?? 'Commande refusée.' }
+    const products = adjustStock(s.products, order, -1)
+    commit({ orders: [order, ...s.orders], products, cart: [], cartPromo: null })
+    void refreshFromSupabase()
+    return { ok: true, orderId: res.orderId ?? order.id }
   }
   const products = adjustStock(s.products, order, -1)
   const res = commit({ orders: [order, ...s.orders], products, cart: [], cartPromo: null })
