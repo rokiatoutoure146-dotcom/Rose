@@ -12,8 +12,8 @@ import { cn } from '@/lib/utils'
 
 function OrderCard({ order }: { order: Order }) {
   const [open, setOpen] = useState(false)
-  const changeStatus = (status: Order['status']) => {
-    const res = updateOrderStatus(order.id, status)
+  const changeStatus = async (status: Order['status']) => {
+    const res = await updateOrderStatus(order.id, status)
     if (!res.ok) toast.error(res.message)
     else toast.success(`Commande ${order.id} : ${statusLabel(status)}.`)
   }

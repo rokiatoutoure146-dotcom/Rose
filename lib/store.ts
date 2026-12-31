@@ -95,7 +95,10 @@ function load() {
   } catch {
     // Corrupted or unavailable storage: keep the demo data in memory.
   }
-  if (hasSupabase) void refreshFromSupabase()
+  if (hasSupabase) void (async () => {
+    await restoreAdminSession()
+    await refreshFromSupabase()
+  })()
   window.addEventListener('storage', (e) => {
     if (!e.key?.startsWith(PREFIX) || e.newValue === null) return
     const key = e.key.slice(PREFIX.length) as keyof State
@@ -154,11 +157,24 @@ function startRealtime() {
   channel.subscribe()
 }
 
+async function restoreAdminSession() {
+  if (!supabase) return
+  try {
+    const { data } = await supabase.auth.getSession()
+    if (data.session?.user?.app_metadata?.role === 'admin' && !state.session.admin) {
+      state = { ...state, session: { ...state.session, admin: true } }
+      listeners.forEach((l) => l())
+    }
+  } catch {}
+}
+
 async function refreshFromSupabase() {
   if (!supabase || syncing) return
   syncing = true
+  const isAdmin = state.session.admin
   try {
-    const [products, variants, categories, banners, promos, reviews, settings] = await Promise.all([
+    const empty = Promise.resolve({ data: null, error: null })
+    const [products, variants, categories, banners, promos, reviews, settings, ordersRes, profilesRes] = await Promise.all([
       supabase.from('products').select('*'),
       supabase.from('product_variants').select('*'),
       supabase.from('categories').select('*'),
@@ -166,8 +182,10 @@ async function refreshFromSupabase() {
       supabase.from('promos').select('*'),
       supabase.from('reviews').select('*'),
       supabase.from('settings_public').select('*').eq('id', 'main').maybeSingle(),
+      isAdmin ? supabase.from('orders').select('*').order('created_at', { ascending: false }) : empty,
+      isAdmin ? supabase.from('profiles').select('*') : empty,
     ])
-    const failed = [products, variants, categories, banners, promos, reviews, settings].find((r) => r.error)
+    const failed = [products, variants, categories, banners, promos, reviews, settings, ordersRes, profilesRes].find((r) => r.error)
     if (failed?.error) throw failed.error
 
     const stockMap = new Map<string, { color: string; size: string; stock: number }[]>()
@@ -210,6 +228,12 @@ async function refreshFromSupabase() {
             adminPasswordHash: state.settings.adminPasswordHash,
           }
         : state.settings,
+      ...(isAdmin
+        ? {
+            orders: (ordersRes.data ?? []).map((row) => row.data as Order),
+            users: (profilesRes.data ?? []).map((row) => row.data as User),
+          }
+        : {}),
     }
     state = { ...state, ...patch }
     try {
@@ -461,11 +485,22 @@ function adjustStock(products: Product[], order: Order, direction: 1 | -1) {
   })
 }
 
-export function updateOrderStatus(orderId: string, status: OrderStatus): Result {
+export async function updateOrderStatus(orderId: string, status: OrderStatus): Promise<Result> {
   const s = getState()
   const order = s.orders.find((o) => o.id === orderId)
   if (!order) return { ok: false, message: 'Commande introuvable.' }
   if (order.status === status) return { ok: true }
+  if (supabase && s.session.admin) {
+    const { data, error } = await supabase.rpc('update_order_status', { p_order_id: orderId, p_status: status })
+    if (!error) {
+      const res = data as { ok: boolean; message?: string } | null
+      if (res?.ok) {
+        void refreshFromSupabase()
+        return { ok: true }
+      }
+      if (res && !res.ok) return { ok: false, message: res.message ?? 'Action refusée.' }
+    }
+  }
   let products = s.products
   if (status === 'annulee' && order.status !== 'annulee') products = adjustStock(products, order, 1)
   if (order.status === 'annulee' && status !== 'annulee') products = adjustStock(products, order, -1)
@@ -524,6 +559,15 @@ export function updateProfile(userId: string, data: Partial<Omit<User, 'id' | 'p
 /* ---------- Administration ---------- */
 
 export async function loginAdmin(email: string, password: string): Promise<Result> {
+  if (supabase) {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error || data.user?.app_metadata?.role !== 'admin')
+      return { ok: false, message: 'Identifiants administrateur incorrects.' }
+    const s = getState()
+    commit({ session: { ...s.session, admin: true } })
+    void refreshFromSupabase()
+    return { ok: true }
+  }
   const s = getState()
   if (normalize(email) !== normalize(s.settings.adminEmail) || (await hashPassword(password)) !== s.settings.adminPasswordHash)
     return { ok: false, message: 'Identifiants administrateur incorrects.' }
@@ -532,6 +576,7 @@ export async function loginAdmin(email: string, password: string): Promise<Resul
 
 export function logoutAdmin() {
   const s = getState()
+  if (supabase) void supabase.auth.signOut()
   return commit({ session: { ...s.session, admin: false } })
 }
 
