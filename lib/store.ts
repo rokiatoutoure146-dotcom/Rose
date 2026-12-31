@@ -161,8 +161,9 @@ async function restoreAdminSession() {
   if (!supabase) return
   try {
     const { data } = await supabase.auth.getSession()
-    if (data.session?.user?.app_metadata?.role === 'admin' && !state.session.admin) {
-      state = { ...state, session: { ...state.session, admin: true } }
+    const isAdmin = data.session?.user?.app_metadata?.role === 'admin'
+    if (isAdmin !== state.session.admin) {
+      state = { ...state, session: { ...state.session, admin: isAdmin } }
       listeners.forEach((l) => l())
     }
   } catch {}
