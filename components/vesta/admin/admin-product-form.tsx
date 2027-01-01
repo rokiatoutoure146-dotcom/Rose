@@ -24,6 +24,7 @@ type Draft = {
   categories: string[]
   audience: string[]
   images: string[]
+  videosText: string
   colors: ColorDraft[]
   sizeType: SizeType
   sizes: string[]
@@ -67,6 +68,7 @@ function draftFromProduct(product: Product | null): Draft {
       categories: [],
       audience: [],
       images: [],
+      videosText: '',
       colors: [{ name: '', hex: '#F72585', images: [] }],
       sizeType,
       sizes: sizesFor(sizeType),
@@ -91,6 +93,7 @@ function draftFromProduct(product: Product | null): Draft {
     categories: [...product.categories],
     audience: [...product.audience],
     images: [...product.images],
+    videosText: (product.videos ?? []).join('\n'),
     colors: product.colors.map((c) => ({ name: c.name, hex: c.hex, images: [...(c.images ?? [])] })),
     sizeType: product.sizeType,
     sizes: product.sizeType === 'unique' ? [UNIQUE_SIZE] : [...new Set(product.variants.map((v) => v.size))],
@@ -210,6 +213,7 @@ export function ProductForm({
       audience: form.audience,
       mannequin: form.mannequin.filter((m) => m.section && m.slot),
       images: form.images,
+      videos: form.videosText.split('\n').map((v) => v.trim()).filter(Boolean),
       colors,
       sizeType: form.sizeType,
       variants,
@@ -310,6 +314,17 @@ export function ProductForm({
           <span className="rounded-full bg-background px-3 py-1 text-xs font-bold text-primary">{form.images.length} photo(s)</span>
         </div>
         <ImageUpload images={form.images} onChange={(images) => set('images', images)} hint="Astuce : photographiez chaque couleur séparément pour un essayage plus fidèle." />
+        <div className="mt-4">
+          <label htmlFor="pf-videos" className="text-xs font-semibold text-muted-foreground">Vidéos produit (optionnel)</label>
+          <TextArea
+            id="pf-videos"
+            className="mt-1.5"
+            value={form.videosText}
+            onChange={(e) => set('videosText', e.target.value)}
+            placeholder={'Une URL vidéo (mp4) par ligne, ex. :\nhttps://.../video.mp4'}
+          />
+          <p className="mt-1 text-xs text-muted-foreground">La première vidéo est affichée dans l'onglet « Vidéo » de la fiche produit.</p>
+        </div>
       </section>
 
       <section className="rounded-2xl border border-border bg-muted/40 p-4">
