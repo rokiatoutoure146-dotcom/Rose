@@ -8,7 +8,7 @@ import type { Category, MannequinSection, MannequinSlot, Product, ProductColor, 
 import { uid } from '@/lib/catalog'
 import { btn, field, label } from '@/lib/ui'
 import { cn } from '@/lib/utils'
-import { AdminField, Checkbox, ImageUpload, PrimaryButton, TextArea, TextInput } from './shared'
+import { AdminField, Checkbox, ImageUpload, PrimaryButton, TextArea, TextInput, VideoUpload } from './shared'
 
 type ColorDraft = { name: string; hex: string; images: string[] }
 type PlacementDraft = { section: MannequinSection; slot: MannequinSlot; order: number }
@@ -315,15 +315,17 @@ export function ProductForm({
         </div>
         <ImageUpload images={form.images} onChange={(images) => set('images', images)} hint="Astuce : photographiez chaque couleur séparément pour un essayage plus fidèle." />
         <div className="mt-4">
-          <label htmlFor="pf-videos" className="text-xs font-semibold text-muted-foreground">Vidéos produit (optionnel)</label>
+          <p className="mb-2 text-xs font-semibold text-muted-foreground">Vidéos produit (optionnel)</p>
+          <VideoUpload
+            videos={form.videosText.split('\n').map((v) => v.trim()).filter(Boolean)}
+            onChange={(videos) => set('videosText', videos.join('\n'))}
+          />
           <TextArea
-            id="pf-videos"
-            className="mt-1.5"
+            className="mt-2"
             value={form.videosText}
             onChange={(e) => set('videosText', e.target.value)}
-            placeholder={'Une URL vidéo (mp4) par ligne, ex. :\nhttps://.../video.mp4'}
+            placeholder={'Ou collez des URL vidéo (mp4), une par ligne'}
           />
-          <p className="mt-1 text-xs text-muted-foreground">La première vidéo est affichée dans l'onglet « Vidéo » de la fiche produit.</p>
         </div>
       </section>
 

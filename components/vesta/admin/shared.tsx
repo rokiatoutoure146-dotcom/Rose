@@ -1,9 +1,10 @@
 'use client'
 
 import NextImage from 'next/image'
-import { ImagePlus, X } from 'lucide-react'
+import { Clapperboard, ImagePlus, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { supabase } from '@/lib/supabase'
 import { btn, field, label } from '@/lib/ui'
 import { cn } from '@/lib/utils'
 
@@ -126,6 +127,89 @@ export function ImageUpload({
         aria-label={hint ?? 'Importer des photos depuis la galerie'}
       />
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </div>
+  )
+}
+
+const MAX_VIDEOS = 3
+
+export function VideoUpload({
+  videos,
+  onChange,
+  max = MAX_VIDEOS,
+}: {
+  videos: string[]
+  onChange: (videos: string[]) => void
+  max?: number
+}) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+
+  const pick = async (files: FileList | null) => {
+    if (!files?.length) return
+    if (!supabase) {
+      toast.error('Supabase non configuré : collez plutôt une URL vidéo.')
+      return
+    }
+    setBusy(true)
+    try {
+      for (const file of Array.from(files)) {
+        if (!file.type.startsWith('video/')) continue
+        const ext = file.name.split('.').pop()?.toLowerCase() || 'mp4'
+        const path = `produits/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+        const { error } = await supabase.storage.from('videos').upload(path, file, { contentType: file.type || 'video/mp4', upsert: false })
+        if (error) {
+          toast.error(`Envoi impossible : ${error.message}. Vérifiez que le bucket « videos » existe dans Supabase Storage.`)
+          return
+        }
+        const { data } = supabase.storage.from('videos').getPublicUrl(path)
+        if (data?.publicUrl) onChange([...videos, data.publicUrl].slice(0, max))
+      }
+    } finally {
+      setBusy(false)
+      if (inputRef.current) inputRef.current.value = ''
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {videos.map((src, i) => (
+          <div key={`${src.slice(0, 48)}-${i}`} className="group relative aspect-video overflow-hidden rounded-xl border border-border bg-foreground">
+            <video src={src} muted playsInline preload="metadata" className="size-full object-cover" />
+            <button
+              type="button"
+              onClick={() => onChange(videos.filter((_, index) => index !== i))}
+              aria-label={`Supprimer la vidéo ${i + 1}`}
+              className="absolute right-1.5 top-1.5 flex size-7 items-center justify-center rounded-full bg-foreground/80 text-background opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+            {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">Principale</span>}
+          </div>
+        ))}
+        {videos.length < max && (
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={busy}
+            className="flex aspect-video flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background text-sm font-semibold text-muted-foreground transition hover:border-primary hover:text-primary disabled:opacity-50"
+          >
+            <Clapperboard className="size-6" aria-hidden="true" />
+            {busy ? 'Envoi…' : 'Vidéo'}
+          </button>
+        )}
+      </div>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="video/*"
+        multiple
+        className="sr-only"
+        onChange={(e) => void pick(e.target.files)}
+        aria-label="Importer une vidéo depuis la galerie"
+      />
+      <p className="text-xs text-muted-foreground">Envoyée vers le stockage Supabase. La première vidéo est affichée sur la fiche produit.</p>
     </div>
   )
 }
