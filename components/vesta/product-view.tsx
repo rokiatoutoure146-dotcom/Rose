@@ -425,7 +425,7 @@ function ProductDetail({ product }: { product: Product }) {
                 className={cn(btn.gradient, 'col-span-2 h-12 sm:col-span-1')}
               >
                 <Zap aria-hidden="true" />
-                Acheter maintenant
+                Commander
               </button>
             </div>
             <button type="button" onClick={share} className={cn(btn.ghost, 'w-fit px-2')}>

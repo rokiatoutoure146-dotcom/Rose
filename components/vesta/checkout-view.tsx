@@ -3,18 +3,20 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { CheckCircle2, ShoppingBag, Store, Truck, Zap } from 'lucide-react'
+import { Banknote, CheckCircle2, MessageCircle, ShoppingBag, Smartphone, Store, Truck, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { DELIVERY_LABELS, UNIQUE_SIZE, evaluatePromo, formatPrice, sizeLabel } from '@/lib/catalog'
+import { DELIVERY_LABELS, PAYMENT_LABELS, PAYMENT_METHODS, UNIQUE_SIZE, evaluatePromo, formatPrice, sizeLabel } from '@/lib/catalog'
 import { cartLines, placeOrder, useHydrated, useVesta } from '@/lib/store'
-import type { CustomerInfo, DeliveryMethod } from '@/lib/types'
+import type { CustomerInfo, DeliveryMethod, PaymentMethod } from '@/lib/types'
+import { buildOrderMessage, whatsappLink } from '@/lib/whatsapp'
 import { btn, card, field, label, textarea } from '@/lib/ui'
 import { cn } from '@/lib/utils'
 import { EmptyState } from './empty-state'
 import { OrderTotals } from './order-totals'
 
 const ICONS = { standard: Truck, express: Zap, retrait: Store }
+const PAYMENT_ICONS: Record<PaymentMethod, typeof Banknote> = { especes: Banknote, wave: Smartphone, orange: Smartphone, moov: Smartphone }
 type Errors = Partial<Record<keyof CustomerInfo, string>>
 
 export function CheckoutView() {
@@ -43,6 +45,7 @@ function CheckoutForm() {
   const { delivery, zones } = state.settings
   const methods = (Object.keys(delivery) as DeliveryMethod[]).filter((m) => delivery[m].enabled)
   const [method, setMethod] = useState<DeliveryMethod>(methods[0] ?? 'standard')
+  const [payment, setPayment] = useState<PaymentMethod>('especes')
   const [customer, setCustomer] = useState<CustomerInfo>({
     fullName: user?.fullName ?? '',
     phone: user?.phone ?? '',
@@ -83,13 +86,26 @@ function CheckoutForm() {
   const confirm = async () => {
     setSubmitting(true)
     const clean = Object.fromEntries(Object.entries(customer).map(([k, v]) => [k, v.trim().slice(0, 300)])) as CustomerInfo
-    const res = await placeOrder(clean, method)
+    const res = await placeOrder(clean, method, payment)
     if (!res.ok || !res.orderId) {
       setSubmitting(false)
       toast.error(res.message ?? 'Impossible de valider la commande.')
       return
     }
-    toast.success('Commande confirmée ! Merci pour votre confiance.')
+    const message = buildOrderMessage({
+      orderId: res.orderId,
+      customer: clean,
+      lines,
+      subtotal,
+      deliveryFee: fee,
+      discount,
+      promoCode: promo.valid ? state.cartPromo : null,
+      total,
+      method,
+      payment,
+    })
+    window.open(whatsappLink(message), '_blank', 'noopener')
+    toast.success('Commande enregistrée ! Finalisez-la sur WhatsApp.')
     router.push(`/confirmation/${res.orderId}`)
   }
 
@@ -164,6 +180,40 @@ function CheckoutForm() {
                 })}
               </div>
               {method === 'retrait' && <p className="rounded-xl bg-muted px-4 py-3 text-sm">Retrait à la boutique : <strong>{state.settings.address}</strong> — {state.settings.hours}</p>}
+            </section>
+
+            <section className={cn(card, 'flex flex-col gap-4 p-5')}>
+              <div>
+                <h2 className="text-xl">Moyen de paiement</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Vous réglerez après confirmation de votre commande sur WhatsApp.</p>
+              </div>
+              <div role="radiogroup" aria-label="Moyen de paiement" className="grid gap-3 sm:grid-cols-2">
+                {PAYMENT_METHODS.map((p) => {
+                  const Icon = PAYMENT_ICONS[p]
+                  const selected = payment === p
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setPayment(p)}
+                      className={cn('flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition', selected ? 'border-primary bg-primary/5' : 'border-border hover:border-soft')}
+                    >
+                      <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', selected ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
+                        <Icon className="size-5" aria-hidden="true" />
+                      </span>
+                      <span className="text-sm font-bold">{PAYMENT_LABELS[p]}</span>
+                      {selected && <CheckCircle2 className="ml-auto size-4 text-primary" aria-hidden="true" />}
+                    </button>
+                  )
+                })}
+              </div>
+              {payment !== 'especes' && (
+                <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+                  Après validation, notre équipe vous communiquera le numéro à créditer sur WhatsApp.
+                </p>
+              )}
             </section>
 
             <section className={cn(card, 'flex flex-col gap-4 p-5')}>
@@ -246,7 +296,10 @@ function CheckoutForm() {
               {submitting ? 'Validation…' : 'Confirmer ma commande'}
             </button>
           )}
-          <p className="text-center text-xs leading-relaxed text-muted-foreground">Aucun paiement en ligne. Le règlement s’effectue à la livraison ou au retrait en boutique.</p>
+          <p className="flex items-center gap-2 text-center text-xs leading-relaxed text-muted-foreground">
+            <MessageCircle className="size-4 shrink-0 text-secondary" aria-hidden="true" />
+            Votre commande est enregistrée puis envoyée sur WhatsApp pour confirmation. Paiement : {PAYMENT_LABELS[payment]}.
+          </p>
         </aside>
       </div>
     </div>

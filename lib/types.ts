@@ -127,6 +127,8 @@ export type CustomerInfo = {
   notes: string
 }
 
+export type PaymentMethod = 'especes' | 'wave' | 'orange' | 'moov'
+
 export type Order = {
   id: string
   createdAt: string
@@ -138,6 +140,7 @@ export type Order = {
   deliveryFee: number
   discount: number
   promoCode: string | null
+  paymentMethod?: PaymentMethod
   total: number
   status: OrderStatus
   history: { status: OrderStatus; date: string }[]

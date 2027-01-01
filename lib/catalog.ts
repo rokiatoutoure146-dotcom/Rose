@@ -3,6 +3,7 @@ import type {
   CategoryGroup,
   DeliveryMethod,
   OrderStatus,
+  PaymentMethod,
   Product,
   PromoCode,
   SizeType,
@@ -155,6 +156,15 @@ export const DELIVERY_LABELS: Record<DeliveryMethod, string> = {
   express: 'Livraison express',
   retrait: 'Retrait en boutique',
 }
+
+export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
+  especes: 'Espèces',
+  wave: 'Wave',
+  orange: 'Orange Money',
+  moov: 'Moov Money',
+}
+
+export const PAYMENT_METHODS: PaymentMethod[] = ['especes', 'wave', 'orange', 'moov']
 
 export function evaluatePromo(code: string | null, subtotal: number, promos: PromoCode[]) {
   if (!code) return { valid: false, discount: 0, message: '' }

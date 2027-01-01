@@ -19,6 +19,7 @@ import type {
   DeliveryMethod,
   Order,
   OrderStatus,
+  PaymentMethod,
   Product,
   PromoCode,
   Review,
@@ -415,7 +416,7 @@ export function cartCount(s: State) {
 
 /* ---------- Commandes ---------- */
 
-export async function placeOrder(customer: CustomerInfo, method: DeliveryMethod): Promise<Result & { orderId?: string }> {
+export async function placeOrder(customer: CustomerInfo, method: DeliveryMethod, payment: PaymentMethod = 'especes'): Promise<Result & { orderId?: string }> {
   const s = getState()
   const lines = cartLines(s)
   if (lines.length === 0) return { ok: false, message: 'Votre panier est vide.' }
@@ -451,6 +452,7 @@ export async function placeOrder(customer: CustomerInfo, method: DeliveryMethod)
     deliveryFee: fee,
     discount: promo.valid ? promo.discount : 0,
     promoCode: promo.valid ? s.cartPromo : null,
+    paymentMethod: payment,
     total: Math.max(0, subtotal + fee - (promo.valid ? promo.discount : 0)),
     status: 'en_attente',
     history: [{ status: 'en_attente', date: now }],

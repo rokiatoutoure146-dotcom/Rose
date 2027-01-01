@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { Check } from 'lucide-react'
-import { DELIVERY_LABELS, ORDER_STATUSES, UNIQUE_SIZE, formatDate, formatPrice, sizeLabel, statusClass, statusLabel } from '@/lib/catalog'
+import { DELIVERY_LABELS, ORDER_STATUSES, PAYMENT_LABELS, UNIQUE_SIZE, formatDate, formatPrice, sizeLabel, statusClass, statusLabel } from '@/lib/catalog'
 import type { Order, Settings } from '@/lib/types'
 import { card } from '@/lib/ui'
 import { cn } from '@/lib/utils'
@@ -17,7 +17,7 @@ export function orderMessage(order: Order) {
     .map((i) => `• ${i.name} (${i.color}${i.size !== UNIQUE_SIZE ? `, ${sizeLabel(i.sizeType)} ${i.size}` : ''}) × ${i.qty} = ${formatPrice(i.unitPrice * i.qty)}`)
     .join('\n')
   const addr = order.deliveryMethod === 'retrait' ? 'Retrait en boutique' : `${order.customer.address}, ${order.customer.quarter}, ${order.customer.city}`
-  return `Bonjour VESTA ! 👋\nJe confirme ma commande *${order.id}* :\n\n${lines}\n\nSous-total : ${formatPrice(order.subtotal)}\nLivraison (${DELIVERY_LABELS[order.deliveryMethod]}) : ${order.deliveryFee ? formatPrice(order.deliveryFee) : 'Gratuit'}${order.discount ? `\nRéduction : -${formatPrice(order.discount)}` : ''}\n*Total : ${formatPrice(order.total)}*\n\nNom : ${order.customer.fullName}\nTéléphone : ${order.customer.phone}\nAdresse : ${addr}${order.customer.notes ? `\nInstructions : ${order.customer.notes}` : ''}`
+  return `Bonjour VESTA ! 👋\nJe confirme ma commande *${order.id}* :\n\n${lines}\n\nSous-total : ${formatPrice(order.subtotal)}\nLivraison (${DELIVERY_LABELS[order.deliveryMethod]}) : ${order.deliveryFee ? formatPrice(order.deliveryFee) : 'Gratuit'}${order.discount ? `\nRéduction : -${formatPrice(order.discount)}` : ''}\n*Total : ${formatPrice(order.total)}*\n\nNom : ${order.customer.fullName}\nTéléphone : ${order.customer.phone}\nAdresse : ${addr}${order.paymentMethod ? `\nPaiement : ${PAYMENT_LABELS[order.paymentMethod]}` : ''}${order.customer.notes ? `\nInstructions : ${order.customer.notes}` : ''}`
 }
 
 export function StatusBadge({ status }: { status: Order['status'] }) {
@@ -94,6 +94,7 @@ export function OrderDetail({ order, settings }: { order: Order; settings: Setti
           <p className="text-muted-foreground">
             {order.deliveryMethod === 'retrait' ? `À retirer : ${settings.address}` : `${order.customer.address}, ${order.customer.quarter}, ${order.customer.city}`}
           </p>
+          {order.paymentMethod && <p className="text-sm"><strong>Paiement :</strong> {PAYMENT_LABELS[order.paymentMethod]}</p>}
           {order.customer.notes && <p className="text-muted-foreground">« {order.customer.notes} »</p>}
         </section>
       </div>

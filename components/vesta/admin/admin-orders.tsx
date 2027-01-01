@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { PackageOpen } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { DELIVERY_LABELS, ORDER_STATUSES, formatDate, formatPrice, statusClass, statusLabel } from '@/lib/catalog'
+import { DELIVERY_LABELS, ORDER_STATUSES, PAYMENT_LABELS, formatDate, formatPrice, statusClass, statusLabel } from '@/lib/catalog'
 import { updateOrderStatus, useVesta } from '@/lib/store'
 import type { Order } from '@/lib/types'
 import { btn, field } from '@/lib/ui'
@@ -24,7 +24,7 @@ function OrderCard({ order }: { order: Order }) {
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">{order.id}</p>
           <h3 className="text-base font-extrabold">{order.customer.fullName || 'Client'}</h3>
-          <p className="text-xs text-muted-foreground">{formatDate(order.createdAt, true)} · {DELIVERY_LABELS[order.deliveryMethod]}</p>
+          <p className="text-xs text-muted-foreground">{formatDate(order.createdAt, true)} · {DELIVERY_LABELS[order.deliveryMethod]}{order.paymentMethod ? ` · Paiement : ${PAYMENT_LABELS[order.paymentMethod]}` : ''}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className={cn('rounded-full px-3 py-1 text-xs font-bold', statusClass(order.status))}>{statusLabel(order.status)}</span>
