@@ -19,7 +19,7 @@ export function buildOrderMessage(input: {
   promoCode: string | null
   total: number
   method: DeliveryMethod
-  payment: PaymentMethod
+  payment?: PaymentMethod
 }) {
   const { orderId, customer, lines, subtotal, deliveryFee, discount, promoCode, total, method, payment } = input
   const items = lines
@@ -37,8 +37,8 @@ export function buildOrderMessage(input: {
     `Téléphone : ${customer.phone}`,
     customer.email ? `E-mail : ${customer.email}` : null,
     `Livraison : ${DELIVERY_LABELS[method]} — ${address}`,
-    `Paiement : ${PAYMENT_LABELS[payment]}`,
-    payment !== 'especes' ? 'Après paiement, envoyez la capture ici sur WhatsApp.' : null,
+    payment ? `Paiement : ${PAYMENT_LABELS[payment]}` : 'Paiement : à définir sur WhatsApp',
+    payment && payment !== 'especes' ? 'Après paiement, envoyez la capture ici sur WhatsApp.' : null,
     customer.notes ? `Instructions : ${customer.notes}` : null,
     '',
     'Articles :',

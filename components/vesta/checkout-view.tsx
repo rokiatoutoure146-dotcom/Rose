@@ -88,7 +88,7 @@ function CheckoutForm() {
   const confirm = async () => {
     setSubmitting(true)
     const clean = Object.fromEntries(Object.entries(customer).map(([k, v]) => [k, v.trim().slice(0, 300)])) as CustomerInfo
-    const res = await placeOrder(clean, method, pay)
+    const res = await placeOrder(clean, method, payMethods.length ? pay : undefined)
     if (!res.ok || !res.orderId) {
       setSubmitting(false)
       toast.error(res.message ?? 'Impossible de valider la commande.')
@@ -104,7 +104,7 @@ function CheckoutForm() {
       promoCode: promo.valid ? state.cartPromo : null,
       total,
       method,
-      payment: pay,
+      payment: payMethods.length ? pay : undefined,
     })
     window.open(whatsappLink(message), '_blank', 'noopener')
     toast.success('Commande enregistrée ! Finalisez-la sur WhatsApp.')
@@ -118,7 +118,7 @@ function CheckoutForm() {
         <ol className="mt-3 flex items-center gap-2 text-sm" aria-label="Étapes">
           <li className={cn('font-bold', step === 'form' ? 'text-primary' : 'text-muted-foreground')}>1. Informations</li>
           <li aria-hidden="true" className="h-px w-8 bg-border" />
-          <li className={cn('font-bold', step === 'review' ? 'text-primary' : 'text-muted-foreground')}>2. Paiement</li>
+          <li className={cn('font-bold', step === 'review' ? 'text-primary' : 'text-muted-foreground')}>{payMethods.length ? '2. Paiement' : '2. Récapitulatif'}</li>
         </ol>
       </div>
 
@@ -244,6 +244,7 @@ function CheckoutForm() {
               </div>
               <button type="button" onClick={() => setStep('form')} className={cn(btn.sm, 'w-fit')}>Modifier mes informations</button>
             </section>
+            {payMethods.length > 0 && (
             <section className={cn(card, 'flex flex-col gap-4 p-5')}>
               <div>
                 <h2 className="text-xl">Moyen de paiement</h2>
@@ -278,6 +279,7 @@ function CheckoutForm() {
                 })}
               </div>
             </section>
+            )}
           </div>
         )}
 
@@ -300,7 +302,7 @@ function CheckoutForm() {
           )}
           <p className="flex items-center gap-2 text-center text-xs leading-relaxed text-muted-foreground">
             <MessageCircle className="size-4 shrink-0 text-secondary" aria-hidden="true" />
-            Votre commande est enregistrée puis envoyée sur WhatsApp pour confirmation. Paiement : {PAYMENT_LABELS[pay]}.
+            Votre commande est enregistrée puis envoyée sur WhatsApp pour confirmation.{payMethods.length ? ` Paiement : ${PAYMENT_LABELS[pay]}.` : ''}
           </p>
         </aside>
       </div>

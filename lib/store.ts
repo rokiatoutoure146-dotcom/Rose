@@ -416,7 +416,7 @@ export function cartCount(s: State) {
 
 /* ---------- Commandes ---------- */
 
-export async function placeOrder(customer: CustomerInfo, method: DeliveryMethod, payment: PaymentMethod = 'especes'): Promise<Result & { orderId?: string }> {
+export async function placeOrder(customer: CustomerInfo, method: DeliveryMethod, payment?: PaymentMethod): Promise<Result & { orderId?: string }> {
   const s = getState()
   const lines = cartLines(s)
   if (lines.length === 0) return { ok: false, message: 'Votre panier est vide.' }

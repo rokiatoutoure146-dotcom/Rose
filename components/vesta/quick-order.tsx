@@ -37,11 +37,13 @@ export function QuickOrderModal({ open, onClose }: { open: boolean; onClose: () 
   const { delivery } = state.settings
   const deliveryOption = delivery.standard
   const payMethods = enabledPaymentMethods(state.settings)
+  const hasPayments = payMethods.length > 0
   const pay = payMethods.includes(payment) ? payment : (payMethods[0] ?? 'especes')
+  const effectiveSteps = hasPayments ? STEPS : STEPS.filter((s) => s.id !== 'paiement')
   const fee = method === 'retrait' ? 0 : deliveryOption.price
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0)
   const total = Math.max(0, subtotal + fee)
-  const stepIndex = STEPS.findIndex((s) => s.id === step)
+  const stepIndex = effectiveSteps.findIndex((s) => s.id === step)
 
   const set = (key: keyof typeof customer) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setCustomer({ ...customer, [key]: e.target.value })
@@ -76,7 +78,7 @@ export function QuickOrderModal({ open, onClose }: { open: boolean; onClose: () 
       address: method === 'retrait' ? '' : customer.address.trim().slice(0, 300),
       notes: customer.notes.trim().slice(0, 300),
     }
-    const res = await placeOrder(clean, method, pay)
+    const res = await placeOrder(clean, method, hasPayments ? pay : undefined)
     if (!res.ok || !res.orderId) {
       setSubmitting(false)
       toast.error(res.message ?? 'Impossible de valider la commande.')
@@ -92,7 +94,7 @@ export function QuickOrderModal({ open, onClose }: { open: boolean; onClose: () 
       promoCode: null,
       total,
       method,
-      payment: pay,
+      payment: hasPayments ? pay : undefined,
     })
     window.open(whatsappLink(message), '_blank', 'noopener')
     onClose()
@@ -135,8 +137,8 @@ export function QuickOrderModal({ open, onClose }: { open: boolean; onClose: () 
       <div className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-background shadow-2xl sm:rounded-3xl">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
-            <h2 className="text-lg font-extrabold">{STEPS[stepIndex].title}</h2>
-            <p className="text-xs text-muted-foreground">Étape {stepIndex + 1} sur {STEPS.length}</p>
+            <h2 className="text-lg font-extrabold">{effectiveSteps[stepIndex].title}</h2>
+            <p className="text-xs text-muted-foreground">Étape {stepIndex + 1} sur {effectiveSteps.length}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Fermer" className="flex size-10 items-center justify-center rounded-full hover:bg-muted">
             <X className="size-5" aria-hidden="true" />
@@ -259,9 +261,15 @@ export function QuickOrderModal({ open, onClose }: { open: boolean; onClose: () 
                 Continuer <ChevronRight className="size-4" aria-hidden="true" />
               </button>
             )}
-            {step === 'coordonnees' && (
+            {step === 'coordonnees' && hasPayments && (
               <button type="button" onClick={() => (validate() ? setStep('paiement') : toast.error('Merci de compléter les champs indiqués.'))} className={cn(btn.gradient, 'h-12 flex-1 uppercase tracking-wider')}>
                 Continuer vers le paiement <ChevronRight className="size-4" aria-hidden="true" />
+              </button>
+            )}
+            {step === 'coordonnees' && !hasPayments && (
+              <button type="button" onClick={() => (validate() ? void confirm() : toast.error('Merci de compléter les champs indiqués.'))} disabled={submitting} className={cn(btn.gradient, 'h-12 flex-1 uppercase tracking-wider')}>
+                <MessageCircle aria-hidden="true" />
+                {submitting ? 'Envoi…' : `Confirmer via WhatsApp — ${formatPrice(total)}`}
               </button>
             )}
             {step === 'paiement' && (
