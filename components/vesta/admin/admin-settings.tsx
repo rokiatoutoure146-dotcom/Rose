@@ -130,8 +130,9 @@ export function AdminSettings() {
                 <Checkbox checked={enabled} onChange={(v) => setPayment(method, { enabled: v })} label={PAYMENT_LABELS[method]} />
                 {method !== 'especes' && (
                   <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
-                    Numéro à créditer
-                    <input value={option?.number ?? ''} onChange={(e) => setPayment(method, { number: e.target.value })} placeholder="Ex. 22373463608" className={cn(field, 'h-10')} disabled={!enabled} />
+                    Numéros à créditer
+                    <input value={option?.number ?? ''} onChange={(e) => setPayment(method, { number: e.target.value })} placeholder="Ex. 22373463608, 22370000000" className={cn(field, 'h-10')} disabled={!enabled} />
+                    <span className="font-normal">Plusieurs numéros séparés par des virgules.</span>
                   </label>
                 )}
               </div>

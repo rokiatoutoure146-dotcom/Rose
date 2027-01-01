@@ -45,7 +45,8 @@ export function ProductView() {
 function Gallery({ product, color, size }: { product: Product; color: string; size: string }) {
   const images = productColorImages(product, color)
   const mannequinImage = productColorImage(product, color)
-  const [mode, setMode] = useState<'mannequin' | 'photos'>('mannequin')
+  const videos = product.videos ?? []
+  const [mode, setMode] = useState<'mannequin' | 'photos' | 'video'>('mannequin')
   const [index, setIndex] = useState(0)
   const [lightbox, setLightbox] = useState(false)
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null)
@@ -78,8 +79,28 @@ function Gallery({ product, color, size }: { product: Product; color: string; si
       >
         Photos
       </button>
+      {videos.length > 0 && (
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'video'}
+          onClick={() => setMode('video')}
+          className={cn('h-8 rounded-full px-3 text-xs font-bold transition', mode === 'video' ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted')}
+        >
+          Vidéo
+        </button>
+      )}
     </div>
   )
+
+  if (mode === 'video' && videos.length > 0) {
+    return (
+      <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-border bg-foreground">
+        <video src={videos[0]} controls autoPlay muted loop playsInline className="size-full object-cover" />
+        {modeToggle}
+      </div>
+    )
+  }
 
   if (mode === 'mannequin') {
     return (
@@ -278,8 +299,10 @@ function ProductDetail({ product }: { product: Product }) {
         {' / '}<span className="text-foreground">{product.name}</span>
       </nav>
 
-      <div className="grid gap-8 md:grid-cols-2 lg:gap-14">
-        <Gallery product={product} color={color} size={size} />
+      <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
+        <div className="lg:sticky lg:top-24 lg:self-start">
+          <Gallery product={product} color={color} size={size} />
+        </div>
 
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">

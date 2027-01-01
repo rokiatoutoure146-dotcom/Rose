@@ -38,6 +38,7 @@ export function buildOrderMessage(input: {
     customer.email ? `E-mail : ${customer.email}` : null,
     `Livraison : ${DELIVERY_LABELS[method]} — ${address}`,
     `Paiement : ${PAYMENT_LABELS[payment]}`,
+    payment !== 'especes' ? 'Après paiement, envoyez la capture ici sur WhatsApp.' : null,
     customer.notes ? `Instructions : ${customer.notes}` : null,
     '',
     'Articles :',

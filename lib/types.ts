@@ -22,6 +22,7 @@ export type Product = {
   audience: string[]
   mannequin?: MannequinPlacement[]
   images: string[]
+  videos?: string[]
   colors: ProductColor[]
   sizeType: SizeType
   variants: Variant[]

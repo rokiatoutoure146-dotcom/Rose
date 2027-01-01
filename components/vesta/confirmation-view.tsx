@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { CheckCircle2, MessageCircle, PackageSearch } from 'lucide-react'
-import { formatDate, formatPrice } from '@/lib/catalog'
+import { PAYMENT_LABELS, formatDate, formatPrice } from '@/lib/catalog'
 import { useHydrated, useVesta } from '@/lib/store'
 import { btn } from '@/lib/ui'
 import { cn } from '@/lib/utils'
@@ -30,12 +30,14 @@ export function ConfirmationView() {
           Commande n° <strong className="font-heading text-lg text-primary-foreground">{order.id}</strong> · {formatDate(order.createdAt, true)} · {formatPrice(order.total)}
         </p>
         <p className="max-w-lg text-pretty text-sm leading-relaxed text-primary-foreground/85">
-          Envoyez-nous le récapitulatif sur WhatsApp pour accélérer la confirmation. Le paiement se fait à la livraison ou au retrait.
+          {order.paymentMethod && order.paymentMethod !== 'especes'
+            ? `Réglez ${formatPrice(order.total)} par ${PAYMENT_LABELS[order.paymentMethod]}, puis envoyez la capture du paiement sur WhatsApp avec vos informations.`
+            : 'Envoyez-nous le récapitulatif sur WhatsApp pour accélérer la confirmation. Le paiement se fait à la livraison ou au retrait.'}
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           <a href={waLink(settings.whatsapp, orderMessage(order))} target="_blank" rel="noopener noreferrer" className={cn(btn.primary, 'h-12 bg-background text-foreground hover:bg-background/90')}>
             <MessageCircle aria-hidden="true" />
-            Envoyer sur WhatsApp
+            {order.paymentMethod && order.paymentMethod !== 'especes' ? 'Envoyer commande + capture' : 'Envoyer sur WhatsApp'}
           </a>
           <Link href="/boutique" className={cn(btn.outline, 'h-12 border-background/40 bg-transparent text-primary-foreground hover:border-background hover:text-primary-foreground')}>
             Continuer mes achats

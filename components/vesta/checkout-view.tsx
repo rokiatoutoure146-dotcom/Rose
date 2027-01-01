@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Banknote, CheckCircle2, MessageCircle, ShoppingBag, Smartphone, Store, Truck, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { DELIVERY_LABELS, PAYMENT_LABELS, UNIQUE_SIZE, enabledPaymentMethods, evaluatePromo, formatPrice, sizeLabel } from '@/lib/catalog'
+import { DELIVERY_LABELS, PAYMENT_LABELS, UNIQUE_SIZE, enabledPaymentMethods, evaluatePromo, formatPrice, paymentNumbers, sizeLabel } from '@/lib/catalog'
 import { cartLines, placeOrder, useHydrated, useVesta } from '@/lib/store'
 import type { CustomerInfo, DeliveryMethod, PaymentMethod } from '@/lib/types'
 import { buildOrderMessage, whatsappLink } from '@/lib/whatsapp'
@@ -118,7 +118,7 @@ function CheckoutForm() {
         <ol className="mt-3 flex items-center gap-2 text-sm" aria-label="Étapes">
           <li className={cn('font-bold', step === 'form' ? 'text-primary' : 'text-muted-foreground')}>1. Informations</li>
           <li aria-hidden="true" className="h-px w-8 bg-border" />
-          <li className={cn('font-bold', step === 'review' ? 'text-primary' : 'text-muted-foreground')}>2. Récapitulatif</li>
+          <li className={cn('font-bold', step === 'review' ? 'text-primary' : 'text-muted-foreground')}>2. Paiement</li>
         </ol>
       </div>
 
@@ -185,41 +185,6 @@ function CheckoutForm() {
             </section>
 
             <section className={cn(card, 'flex flex-col gap-4 p-5')}>
-              <div>
-                <h2 className="text-xl">Moyen de paiement</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Vous réglerez après confirmation de votre commande sur WhatsApp.</p>
-              </div>
-              <div role="radiogroup" aria-label="Moyen de paiement" className="grid gap-3 sm:grid-cols-2">
-                {payMethods.length === 0 && <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground sm:col-span-2">Aucun moyen de paiement n'est activé pour le moment.</p>}
-                {payMethods.map((p) => {
-                  const Icon = PAYMENT_ICONS[p]
-                  const selected = pay === p
-                  return (
-                    <button
-                      key={p}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => setPayment(p)}
-                      className={cn('flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition', selected ? 'border-primary bg-primary/5' : 'border-border hover:border-soft')}
-                    >
-                      <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', selected ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
-                        <Icon className="size-5" aria-hidden="true" />
-                      </span>
-                      <span className="text-sm font-bold">{PAYMENT_LABELS[p]}</span>
-                      {selected && <CheckCircle2 className="ml-auto size-4 text-primary" aria-hidden="true" />}
-                    </button>
-                  )
-                })}
-              </div>
-              {pay !== 'especes' && (
-                <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-                  Après validation, notre équipe vous communiquera le numéro à créditer sur WhatsApp.
-                </p>
-              )}
-            </section>
-
-            <section className={cn(card, 'flex flex-col gap-4 p-5')}>
               <h2 className="text-xl">{method === 'retrait' ? 'Informations complémentaires' : 'Adresse de livraison'}</h2>
               {method !== 'retrait' && (
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -239,7 +204,7 @@ function CheckoutForm() {
               </div>
             </section>
 
-            <button type="submit" className={cn(btn.gradient, 'h-12 uppercase tracking-wider lg:hidden')}>Voir le récapitulatif</button>
+            <button type="submit" className={cn(btn.gradient, 'h-12 uppercase tracking-wider lg:hidden')}>Continuer vers le paiement</button>
           </form>
         ) : (
           <div className="flex flex-col gap-4">
@@ -279,6 +244,40 @@ function CheckoutForm() {
               </div>
               <button type="button" onClick={() => setStep('form')} className={cn(btn.sm, 'w-fit')}>Modifier mes informations</button>
             </section>
+            <section className={cn(card, 'flex flex-col gap-4 p-5')}>
+              <div>
+                <h2 className="text-xl">Moyen de paiement</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Montant à régler : {formatPrice(total)}. Après paiement, envoyez la capture sur WhatsApp.</p>
+              </div>
+              <div role="radiogroup" aria-label="Moyen de paiement" className="grid gap-3 sm:grid-cols-2">
+                {payMethods.length === 0 && <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground sm:col-span-2">Aucun moyen de paiement n'est activé pour le moment.</p>}
+                {payMethods.map((p) => {
+                  const Icon = PAYMENT_ICONS[p]
+                  const selected = pay === p
+                  const numbers = p === 'especes' ? [] : paymentNumbers(state.settings, p)
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setPayment(p)}
+                      className={cn('flex flex-col gap-1 rounded-2xl border-2 p-4 text-left transition', selected ? 'border-primary bg-primary/5' : 'border-border hover:border-soft')}
+                    >
+                      <span className="flex items-center gap-3">
+                        <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', selected ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
+                          <Icon className="size-5" aria-hidden="true" />
+                        </span>
+                        <span className="text-sm font-bold">{PAYMENT_LABELS[p]}</span>
+                        {selected && <CheckCircle2 className="ml-auto size-4 shrink-0 text-primary" aria-hidden="true" />}
+                      </span>
+                      {numbers.length > 0 && <span className="pl-13 text-xs text-muted-foreground">Envoyez au {numbers.join(' ou ')}</span>}
+                      {p === 'especes' && <span className="pl-13 text-xs text-muted-foreground">{method === 'retrait' ? 'Au retrait en boutique' : 'À la livraison'}</span>}
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
           </div>
         )}
 
@@ -291,7 +290,7 @@ function CheckoutForm() {
               onClick={() => (document.querySelector('form[novalidate]') as HTMLFormElement | null)?.requestSubmit()}
               className={cn(btn.gradient, 'hidden h-12 uppercase tracking-wider lg:inline-flex')}
             >
-              Voir le récapitulatif
+              Continuer vers le paiement
             </button>
           ) : (
             <button type="button" onClick={confirm} disabled={submitting} className={cn(btn.gradient, 'h-12 uppercase tracking-wider')}>

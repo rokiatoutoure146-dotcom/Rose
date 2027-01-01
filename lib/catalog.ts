@@ -171,8 +171,13 @@ export function enabledPaymentMethods(settings: Settings): PaymentMethod[] {
   return PAYMENT_METHODS.filter((p) => settings.payments?.[p]?.enabled ?? true)
 }
 
-export function paymentNumber(settings: Settings, p: PaymentMethod): string {
-  return settings.payments?.[p]?.number?.trim() || settings.whatsapp
+export function paymentNumbers(settings: Settings, p: PaymentMethod): string[] {
+  const raw = settings.payments?.[p]?.number?.trim()
+  if (raw) {
+    const list = raw.split(/[\n,;]+/).map((n) => n.trim()).filter(Boolean)
+    if (list.length) return list
+  }
+  return [settings.whatsapp]
 }
 
 export function evaluatePromo(code: string | null, subtotal: number, promos: PromoCode[]) {
