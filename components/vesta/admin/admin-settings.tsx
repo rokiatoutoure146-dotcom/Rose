@@ -4,7 +4,8 @@ import { Save, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { changeAdminPassword, saveSettings, useVesta } from '@/lib/store'
-import type { DeliveryMethod, Settings } from '@/lib/types'
+import { PAYMENT_LABELS, PAYMENT_METHODS } from '@/lib/catalog'
+import type { DeliveryMethod, PaymentMethod, Settings } from '@/lib/types'
 import { field, label } from '@/lib/ui'
 import { cn } from '@/lib/utils'
 import { Checkbox, GhostButton, PrimaryButton, TextArea, TextInput } from './shared'
@@ -38,6 +39,14 @@ export function AdminSettings() {
       },
     }))
   const setSocial = (key: keyof Settings['socials'], value: string) => setS((prev) => ({ ...prev, socials: { ...prev.socials, [key]: value } }))
+  const setPayment = (method: PaymentMethod, patch: Partial<Settings['payments'][PaymentMethod]>) =>
+    setS((prev) => ({
+      ...prev,
+      payments: {
+        ...prev.payments,
+        [method]: { enabled: prev.payments?.[method]?.enabled ?? true, number: prev.payments?.[method]?.number ?? '', ...patch },
+      },
+    }))
 
   const save = () => {
     const zones = zonesText.split('\n').map((z) => z.trim()).filter(Boolean)
@@ -106,6 +115,28 @@ export function AdminSettings() {
           <label htmlFor="set-zones" className={label}>Zones desservies</label>
           <TextArea id="set-zones" className="mt-1.5" value={zonesText} onChange={(e) => setZonesText(e.target.value)} />
           <p className="mt-1 text-xs text-muted-foreground">Une zone par ligne.</p>
+        </div>
+      </section>
+
+      <section className="rounded-3xl border border-border bg-card p-5">
+        <h3 className="text-base font-extrabold">Moyens de paiement</h3>
+        <p className="mt-1 text-sm text-muted-foreground">Activez ou désactivez chaque moyen de paiement proposé aux clients. Le numéro sert aux paiements Wave, Orange Money et Moov Money.</p>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          {PAYMENT_METHODS.map((method) => {
+            const option = s.payments?.[method]
+            const enabled = option?.enabled ?? true
+            return (
+              <div key={method} className="flex flex-col gap-3 rounded-2xl border border-border bg-muted/40 p-4">
+                <Checkbox checked={enabled} onChange={(v) => setPayment(method, { enabled: v })} label={PAYMENT_LABELS[method]} />
+                {method !== 'especes' && (
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+                    Numéro à créditer
+                    <input value={option?.number ?? ''} onChange={(e) => setPayment(method, { number: e.target.value })} placeholder="Ex. 22373463608" className={cn(field, 'h-10')} disabled={!enabled} />
+                  </label>
+                )}
+              </div>
+            )
+          })}
         </div>
       </section>
 

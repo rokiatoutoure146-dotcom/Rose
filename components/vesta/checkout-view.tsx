@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Banknote, CheckCircle2, MessageCircle, ShoppingBag, Smartphone, Store, Truck, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { DELIVERY_LABELS, PAYMENT_LABELS, PAYMENT_METHODS, UNIQUE_SIZE, evaluatePromo, formatPrice, sizeLabel } from '@/lib/catalog'
+import { DELIVERY_LABELS, PAYMENT_LABELS, UNIQUE_SIZE, enabledPaymentMethods, evaluatePromo, formatPrice, sizeLabel } from '@/lib/catalog'
 import { cartLines, placeOrder, useHydrated, useVesta } from '@/lib/store'
 import type { CustomerInfo, DeliveryMethod, PaymentMethod } from '@/lib/types'
 import { buildOrderMessage, whatsappLink } from '@/lib/whatsapp'
@@ -44,8 +44,10 @@ function CheckoutForm() {
   const user = state.users.find((u) => u.id === state.session.userId)
   const { delivery, zones } = state.settings
   const methods = (Object.keys(delivery) as DeliveryMethod[]).filter((m) => delivery[m].enabled)
+  const payMethods = enabledPaymentMethods(state.settings)
   const [method, setMethod] = useState<DeliveryMethod>(methods[0] ?? 'standard')
   const [payment, setPayment] = useState<PaymentMethod>('especes')
+  const pay = payMethods.includes(payment) ? payment : (payMethods[0] ?? 'especes')
   const [customer, setCustomer] = useState<CustomerInfo>({
     fullName: user?.fullName ?? '',
     phone: user?.phone ?? '',
@@ -86,7 +88,7 @@ function CheckoutForm() {
   const confirm = async () => {
     setSubmitting(true)
     const clean = Object.fromEntries(Object.entries(customer).map(([k, v]) => [k, v.trim().slice(0, 300)])) as CustomerInfo
-    const res = await placeOrder(clean, method, payment)
+    const res = await placeOrder(clean, method, pay)
     if (!res.ok || !res.orderId) {
       setSubmitting(false)
       toast.error(res.message ?? 'Impossible de valider la commande.')
@@ -102,7 +104,7 @@ function CheckoutForm() {
       promoCode: promo.valid ? state.cartPromo : null,
       total,
       method,
-      payment,
+      payment: pay,
     })
     window.open(whatsappLink(message), '_blank', 'noopener')
     toast.success('Commande enregistrée ! Finalisez-la sur WhatsApp.')
@@ -188,9 +190,10 @@ function CheckoutForm() {
                 <p className="mt-1 text-sm text-muted-foreground">Vous réglerez après confirmation de votre commande sur WhatsApp.</p>
               </div>
               <div role="radiogroup" aria-label="Moyen de paiement" className="grid gap-3 sm:grid-cols-2">
-                {PAYMENT_METHODS.map((p) => {
+                {payMethods.length === 0 && <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground sm:col-span-2">Aucun moyen de paiement n'est activé pour le moment.</p>}
+                {payMethods.map((p) => {
                   const Icon = PAYMENT_ICONS[p]
-                  const selected = payment === p
+                  const selected = pay === p
                   return (
                     <button
                       key={p}
@@ -209,7 +212,7 @@ function CheckoutForm() {
                   )
                 })}
               </div>
-              {payment !== 'especes' && (
+              {pay !== 'especes' && (
                 <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
                   Après validation, notre équipe vous communiquera le numéro à créditer sur WhatsApp.
                 </p>
@@ -298,7 +301,7 @@ function CheckoutForm() {
           )}
           <p className="flex items-center gap-2 text-center text-xs leading-relaxed text-muted-foreground">
             <MessageCircle className="size-4 shrink-0 text-secondary" aria-hidden="true" />
-            Votre commande est enregistrée puis envoyée sur WhatsApp pour confirmation. Paiement : {PAYMENT_LABELS[payment]}.
+            Votre commande est enregistrée puis envoyée sur WhatsApp pour confirmation. Paiement : {PAYMENT_LABELS[pay]}.
           </p>
         </aside>
       </div>

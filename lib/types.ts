@@ -76,6 +76,10 @@ export type DeliveryMethod = 'standard' | 'express' | 'retrait'
 
 export type DeliveryOption = { enabled: boolean; price: number; delay: string }
 
+export type PaymentMethod = 'especes' | 'wave' | 'orange' | 'moov'
+
+export type PaymentOption = { enabled: boolean; number: string }
+
 export type Settings = {
   shopName: string
   logo: string
@@ -86,6 +90,7 @@ export type Settings = {
   description: string
   currency: string
   delivery: Record<DeliveryMethod, DeliveryOption>
+  payments: Record<PaymentMethod, PaymentOption>
   zones: string[]
   hours: string
   cgv: string
@@ -126,8 +131,6 @@ export type CustomerInfo = {
   address: string
   notes: string
 }
-
-export type PaymentMethod = 'especes' | 'wave' | 'orange' | 'moov'
 
 export type Order = {
   id: string

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Banknote, CheckCircle2, MessageCircle, Smartphone, Store, Truck, X } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { PAYMENT_LABELS, PAYMENT_METHODS, UNIQUE_SIZE, formatPrice, sizeLabel } from '@/lib/catalog'
+import { PAYMENT_LABELS, PAYMENT_METHODS, UNIQUE_SIZE, enabledPaymentMethods, formatPrice, paymentNumber, sizeLabel } from '@/lib/catalog'
 import { cartLines, placeOrder, useVesta } from '@/lib/store'
 import type { CustomerInfo, DeliveryMethod, PaymentMethod } from '@/lib/types'
 import { btn, field, label } from '@/lib/ui'
@@ -13,7 +13,6 @@ import { cn } from '@/lib/utils'
 import { buildOrderMessage, whatsappLink } from '@/lib/whatsapp'
 
 const PAYMENT_ICONS: Record<PaymentMethod, typeof Banknote> = { especes: Banknote, wave: Smartphone, orange: Smartphone, moov: Smartphone }
-const WHATSAPP_DISPLAY = '+223 73 46 36 08'
 
 type Step = 'livraison' | 'paiement'
 
@@ -32,6 +31,8 @@ export function QuickOrderModal({ open, onClose }: { open: boolean; onClose: () 
   const lines = cartLines(state)
   const { delivery } = state.settings
   const deliveryOption = delivery.standard
+  const payMethods = enabledPaymentMethods(state.settings)
+  const pay = payMethods.includes(payment) ? payment : (payMethods[0] ?? 'especes')
   const fee = method === 'retrait' ? 0 : deliveryOption.price
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0)
   const total = Math.max(0, subtotal + fee)
@@ -68,7 +69,7 @@ export function QuickOrderModal({ open, onClose }: { open: boolean; onClose: () 
       address: method === 'retrait' ? '' : customer.address.trim().slice(0, 300),
       notes: customer.notes.trim().slice(0, 300),
     }
-    const res = await placeOrder(clean, method, payment)
+    const res = await placeOrder(clean, method, pay)
     if (!res.ok || !res.orderId) {
       setSubmitting(false)
       toast.error(res.message ?? 'Impossible de valider la commande.')
@@ -84,7 +85,7 @@ export function QuickOrderModal({ open, onClose }: { open: boolean; onClose: () 
       promoCode: null,
       total,
       method,
-      payment,
+      payment: pay,
     })
     window.open(whatsappLink(message), '_blank', 'noopener')
     onClose()
@@ -179,9 +180,10 @@ export function QuickOrderModal({ open, onClose }: { open: boolean; onClose: () 
               <div>
                 <p className="mb-2 text-sm font-bold">Moyen de paiement</p>
                 <div role="radiogroup" aria-label="Moyen de paiement" className="grid gap-2">
-                  {PAYMENT_METHODS.map((p) => {
+                  {payMethods.length === 0 && <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">Aucun moyen de paiement n'est activé pour le moment.</p>}
+                  {payMethods.map((p) => {
                     const Icon = PAYMENT_ICONS[p]
-                    const selected = payment === p
+                    const selected = pay === p
                     return (
                       <button
                         key={p}
@@ -196,7 +198,7 @@ export function QuickOrderModal({ open, onClose }: { open: boolean; onClose: () 
                         </span>
                         <span className="flex-1">
                           <span className="block text-sm font-bold">{PAYMENT_LABELS[p]}</span>
-                          {p !== 'especes' && <span className="block text-xs text-muted-foreground">Envoyez au {WHATSAPP_DISPLAY}</span>}
+                          {p !== 'especes' && <span className="block text-xs text-muted-foreground">Envoyez au {paymentNumber(state.settings, p)}</span>}
                           {p === 'especes' && <span className="block text-xs text-muted-foreground">{method === 'retrait' ? 'Au retrait en boutique' : 'À la livraison'}</span>}
                         </span>
                         {selected && <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden="true" />}

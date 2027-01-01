@@ -6,6 +6,7 @@ import type {
   PaymentMethod,
   Product,
   PromoCode,
+  Settings,
   SizeType,
 } from './types'
 
@@ -165,6 +166,14 @@ export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
 }
 
 export const PAYMENT_METHODS: PaymentMethod[] = ['especes', 'wave', 'orange', 'moov']
+
+export function enabledPaymentMethods(settings: Settings): PaymentMethod[] {
+  return PAYMENT_METHODS.filter((p) => settings.payments?.[p]?.enabled ?? true)
+}
+
+export function paymentNumber(settings: Settings, p: PaymentMethod): string {
+  return settings.payments?.[p]?.number?.trim() || settings.whatsapp
+}
 
 export function evaluatePromo(code: string | null, subtotal: number, promos: PromoCode[]) {
   if (!code) return { valid: false, discount: 0, message: '' }

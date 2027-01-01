@@ -549,6 +549,12 @@ export const seedSettings: Settings = {
     express: { enabled: true, price: 3000, delay: 'Le jour même' },
     retrait: { enabled: true, price: 0, delay: 'Dès confirmation' },
   },
+  payments: {
+    especes: { enabled: true, number: '' },
+    wave: { enabled: true, number: '22373463608' },
+    orange: { enabled: true, number: '22373463608' },
+    moov: { enabled: true, number: '22373463608' },
+  },
   zones: ['Bamako — Commune I à VI', 'Kati', 'Kalaban Coro', 'Sénou'],
   hours: 'Lundi – Samedi : 9 h – 20 h · Dimanche : 14 h – 19 h',
   ...legal,
