@@ -27,6 +27,7 @@ import { btn, field, label, textarea } from '@/lib/ui'
 import { cn } from '@/lib/utils'
 import { EmptyState } from './empty-state'
 import { ProductCard } from './product-card'
+import { QuickOrderModal } from './quick-order'
 
 export function ProductView() {
   const { id } = useParams<{ id: string }>()
@@ -221,6 +222,7 @@ function ProductDetail({ product }: { product: Product }) {
   const [color, setColor] = useState(firstColor)
   const [size, setSize] = useState(unique ? UNIQUE_SIZE : '')
   const [qty, setQty] = useState(1)
+  const [orderOpen, setOrderOpen] = useState(false)
 
   const stock = totalStock(product)
   const selectedStock = size ? variantStock(product, color, size) : 0
@@ -421,7 +423,7 @@ function ProductDetail({ product }: { product: Product }) {
               <button
                 type="button"
                 disabled={stock === 0}
-                onClick={() => add() && router.push('/commande')}
+                onClick={() => add() && setOrderOpen(true)}
                 className={cn(btn.gradient, 'col-span-2 h-12 sm:col-span-1')}
               >
                 <Zap aria-hidden="true" />
@@ -446,6 +448,8 @@ function ProductDetail({ product }: { product: Product }) {
           )}
         </div>
       </div>
+
+      <QuickOrderModal open={orderOpen} onClose={() => setOrderOpen(false)} />
 
       <Reviews productId={product.id} approved={approved} avg={avg} />
 

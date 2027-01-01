@@ -545,7 +545,7 @@ export const seedSettings: Settings = {
     'VESTA est votre boutique de mode à Bamako : vêtements, chaussures, sacs, bijoux et accessoires pour femmes, hommes et enfants. Mode, style et élégance.',
   currency: 'FCFA',
   delivery: {
-    standard: { enabled: true, price: 1500, delay: '24 à 72 h' },
+    standard: { enabled: true, price: 1000, delay: '24 à 72 h' },
     express: { enabled: true, price: 3000, delay: 'Le jour même' },
     retrait: { enabled: true, price: 0, delay: 'Dès confirmation' },
   },
